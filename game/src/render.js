@@ -126,9 +126,16 @@ function drawPlayer(ctx, world) {
   if (!p.alive) return;
   const blink = world.time < p.invincibleUntil && Math.floor(world.time * 12) % 2 === 0;
   if (blink) return;
+  // Soft gold glow so the skiff reads at contact-sheet size.
+  ctx.save();
+  ctx.globalAlpha = 0.28;
+  ctx.fillStyle = '#ffd23f';
+  ctx.beginPath(); ctx.arc(p.x, p.y, 48, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
   ctx.save();
   ctx.translate(p.x, p.y);
   ctx.rotate(p.tilt);
+  ctx.scale(1.15, 1.15);
   // Salvage skiff: gold hull, cyan cockpit, twin harpoon prongs.
   ctx.fillStyle = '#f5a623';
   ctx.beginPath();
@@ -157,8 +164,17 @@ function drawPlayer(ctx, world) {
 }
 
 function drawEnemy(ctx, e, time) {
+  // Soft glow halo in the enemy's own colour: the nearest threat must pop
+  // against the dark field, even shrunk to a contact-sheet cell.
+  const glowColor = { mite: '#ff3d81', drifter: '#ff7a3d', weaver: '#9b6bff', brute: '#c22a5c' }[e.type];
+  ctx.save();
+  ctx.globalAlpha = 0.3;
+  ctx.fillStyle = glowColor;
+  ctx.beginPath(); ctx.arc(e.x, e.y, e.radius * 1.9, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
   ctx.save();
   ctx.translate(e.x, e.y);
+  ctx.scale(1.3, 1.3);
   if (e.type === 'mite') {
     ctx.rotate(e.spin);
     ctx.fillStyle = '#ff3d81';
@@ -207,9 +223,15 @@ function drawEnemy(ctx, e, time) {
 
 function drawCore(ctx, c) {
   const pulse = 1 + Math.sin(c.phase) * 0.15;
+  // Glow + a bigger diamond: cores are the goal, they must catch the eye first.
+  ctx.save();
+  ctx.globalAlpha = 0.32;
+  ctx.fillStyle = c.kind === 'nova' ? '#ffd23f' : '#5dff8f';
+  ctx.beginPath(); ctx.arc(c.x, c.y, c.radius * 2.4, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
   ctx.save();
   ctx.translate(c.x, c.y);
-  ctx.scale(pulse, pulse);
+  ctx.scale(pulse * 1.25, pulse * 1.25);
   ctx.rotate(c.phase * 0.4);
   ctx.fillStyle = c.kind === 'nova' ? '#ffd23f' : '#5dff8f';
   ctx.beginPath();
@@ -319,16 +341,24 @@ export function render(ctx, world) {
   for (const u of world.powerups) drawPowerup(ctx, u);
   for (const e of world.enemies) drawEnemy(ctx, e, world.time);
   for (const s of world.enemyShots) {
+    ctx.globalAlpha = 0.3;
+    ctx.fillStyle = '#ff3d81';
+    ctx.beginPath(); ctx.arc(s.x, s.y, s.radius * 2.1, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 1;
     ctx.fillStyle = '#ff3d81';
     ctx.beginPath(); ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#ffd6e8';
     ctx.beginPath(); ctx.arc(s.x, s.y, 3, 0, Math.PI * 2); ctx.fill();
   }
   for (const b of world.bolts) {
-    ctx.fillStyle = '#ffd23f';
-    ctx.beginPath(); ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#fff';
-    ctx.beginPath(); ctx.arc(b.x, b.y, 2, 0, Math.PI * 2); ctx.fill();
+    // Harpoon streaks, not dots: a bright bolt reads at any size.
+    ctx.strokeStyle = '#ffd23f';
+    ctx.lineWidth = 5;
+    ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(b.x, b.y + 11); ctx.lineTo(b.x, b.y - 11); ctx.stroke();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(b.x, b.y + 8); ctx.lineTo(b.x, b.y - 8); ctx.stroke();
   }
   for (const pt of world.particles) {
     ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
